@@ -1,0 +1,814 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LogicLens - 批判的思考力トレーニング</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap');
+    body { font-family: 'Noto Sans JP', sans-serif; }
+    .fade-in { animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Webテスト用 白黒反転モード */
+    .webtest-inverted {
+      background-color: #111827 !important;
+      color: #f9fafb !important;
+    }
+    .webtest-inverted .wt-card {
+      background-color: #1f2937 !important;
+      border-color: #374151 !important;
+      color: #f9fafb !important;
+    }
+    .webtest-inverted .wt-header {
+      background-color: #030712 !important;
+      border-bottom: 1px solid #374151;
+    }
+    .webtest-inverted .wt-option:hover {
+      background-color: #374151 !important;
+    }
+    .webtest-inverted table, .webtest-inverted th, .webtest-inverted td {
+      border-color: #4b5563 !important;
+      color: #f9fafb !important;
+    }
+    .webtest-inverted th { background-color: #374151 !important; }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col">
+
+  <!-- ヘッダー（通常モード） -->
+  <header id="main-header" class="sticky top-0 z-40 bg-slate-900/90 backdrop-blur border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 h-16 flex items-center justify-between">
+      <button onclick="showView('home')" class="flex items-center gap-2.5 group">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center shadow-lg shadow-emerald-500/20">
+          <i data-lucide="scan-eye" class="w-5 h-5 text-slate-950"></i>
+        </div>
+        <div class="text-left">
+          <div class="font-black text-lg tracking-tight leading-none text-white group-hover:text-emerald-400 transition">LogicLens</div>
+          <div class="text-[10px] text-slate-400 font-medium tracking-wider uppercase">Critical Thinking Lab</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-3">
+        <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+          <i data-lucide="zap" class="w-4 h-4 text-amber-400"></i>
+          <span class="text-xs font-bold text-amber-400" id="header-xp">0 XP</span>
+        </div>
+        <div class="flex items-center gap-1.5 bg-slate-800 px-3 py-1.5 rounded-full border border-slate-700">
+          <span class="text-xs font-bold text-emerald-400" id="header-lvl">Lv.1</span>
+        </div>
+        <button onclick="showView('stats')" class="p-2 rounded-lg hover:bg-slate-800 text-slate-300 transition" title="学習記録">
+          <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- メインコンテンツ -->
+  <main class="flex-1 w-full">
+
+    <!-- 1. ホーム画面 -->
+    <section id="view-home" class="max-w-5xl mx-auto px-4 py-6 space-y-6 fade-in">
+      <!-- ヒーロー＆レベルバー -->
+      <div class="bg-gradient-to-br from-slate-900 to-slate-800/80 border border-slate-700/60 rounded-2xl p-6 shadow-xl">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <h1 class="text-2xl md:text-3xl font-black text-white tracking-tight">思考のレンズを研ぎ澄ます</h1>
+            <p class="text-sm text-slate-400 mt-1">Webテスト形式の論理推論・資料読解から、誤謬・バイアス発見まで実践トレーニング。</p>
+          </div>
+          <div class="flex items-center gap-4 bg-slate-950/60 px-4 py-3 rounded-xl border border-slate-800">
+            <div class="text-center">
+              <div class="text-[11px] text-slate-400">連続正解</div>
+              <div class="text-xl font-black text-amber-400" id="home-streak">0</div>
+            </div>
+            <div class="w-px h-8 bg-slate-800"></div>
+            <div class="text-center">
+              <div class="text-[11px] text-slate-400">解答数</div>
+              <div class="text-xl font-black text-emerald-400" id="home-total">0</div>
+            </div>
+          </div>
+        </div>
+        <div class="mt-5">
+          <div class="flex justify-between text-xs text-slate-400 mb-1.5">
+            <span id="home-lvl-label">Lv.1 思考の見習い</span>
+            <span id="home-xp-progress">0 / 100 XP</span>
+          </div>
+          <div class="h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800">
+            <div id="home-xp-bar" class="h-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-500" style="width: 0%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 最優先：Webテスト実践モード -->
+      <div onclick="startWebTest()" class="cursor-pointer group bg-gradient-to-r from-blue-950/90 via-slate-900 to-slate-900 border-2 border-blue-500/50 hover:border-blue-400 rounded-2xl p-5 md:p-6 transition shadow-lg shadow-blue-950/40">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-4">
+            <div class="w-12 h-12 rounded-xl bg-blue-600/20 border border-blue-500/40 flex items-center justify-center shrink-0">
+              <i data-lucide="file-spreadsheet" class="w-6 h-6 text-blue-400"></i>
+            </div>
+            <div>
+              <div class="flex items-center gap-2 mb-1">
+                <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider bg-blue-500 text-white rounded">本番形式</span>
+                <span class="text-xs text-blue-300 font-medium">タイマー・白黒反転・文字サイズ変更対応</span>
+              </div>
+              <h2 class="text-xl font-bold text-white group-hover:text-blue-300 transition">Webテスト実践モード（思考力・資料読解）</h2>
+              <p class="text-sm text-slate-300 mt-1">条件推論（部活・座席配置）や、表・グラフから判断に必要な論拠を特定する全8問。</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 text-blue-400 font-bold text-sm shrink-0">
+            <span>挑戦する</span>
+            <i data-lucide="arrow-right" class="w-4 h-4 group-hover:translate-x-1 transition"></i>
+          </div>
+        </div>
+      </div>
+
+      <!-- 4つのトレーニングモード -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <button onclick="startQuiz('fallacy')" class="text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-emerald-500/50 rounded-2xl p-5 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-500/15 text-emerald-400 flex items-center justify-center">
+              <i data-lucide="shield-alert" class="w-5 h-5"></i>
+            </div>
+            <span class="text-xs text-slate-400 bg-slate-950 px-2.5 py-1 rounded-full">全8問</span>
+          </div>
+          <h3 class="font-bold text-lg text-white group-hover:text-emerald-400 transition">論理の落とし穴クイズ</h3>
+          <p class="text-xs text-slate-400 mt-1">「相関と因果の混同」「ストローマン」などの誤謬を見抜き、的確な問い返し方を学ぶ。</p>
+        </button>
+
+        <button onclick="startQuiz('bias')" class="text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-amber-500/50 rounded-2xl p-5 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-500/15 text-amber-400 flex items-center justify-center">
+              <i data-lucide="brain" class="w-5 h-5"></i>
+            </div>
+            <span class="text-xs text-slate-400 bg-slate-950 px-2.5 py-1 rounded-full">全6問</span>
+          </div>
+          <h3 class="font-bold text-lg text-white group-hover:text-amber-400 transition">認知バイアス発見チャレンジ</h3>
+          <p class="text-xs text-slate-400 mt-1">確証バイアスやサンクコストなど、判断を歪める無意識のクセを事例から特定する。</p>
+        </button>
+
+        <button onclick="startFactGame()" class="text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-purple-500/50 rounded-2xl p-5 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-500/15 text-purple-400 flex items-center justify-center">
+              <i data-lucide="split" class="w-5 h-5"></i>
+            </div>
+            <span class="text-xs text-slate-400 bg-slate-950 px-2.5 py-1 rounded-full">60秒タイムアタック</span>
+          </div>
+          <h3 class="font-bold text-lg text-white group-hover:text-purple-400 transition">事実 vs 意見 vs 推測 仕分け</h3>
+          <p class="text-xs text-slate-400 mt-1">発言を瞬時に「事実」「意見」「推測」へ分類し、情報リテラシーを鍛える。</p>
+        </button>
+
+        <button onclick="showView('framework')" class="text-left bg-slate-900 hover:bg-slate-800/90 border border-slate-800 hover:border-teal-500/50 rounded-2xl p-5 transition group">
+          <div class="flex items-center justify-between mb-3">
+            <div class="w-10 h-10 rounded-xl bg-teal-500/15 text-teal-400 flex items-center justify-center">
+              <i data-lucide="layers" class="w-5 h-5"></i>
+            </div>
+            <span class="text-xs text-slate-400 bg-slate-950 px-2.5 py-1 rounded-full">思考ワーク</span>
+          </div>
+          <h3 class="font-bold text-lg text-white group-hover:text-teal-400 transition">思考フレームワーク実践</h3>
+          <p class="text-xs text-slate-400 mt-1">「前提を疑う→反論を考える→根拠を確認する」の3ステップで主張を分解する。</p>
+        </button>
+      </div>
+    </section>
+
+    <!-- 2. Webテスト実践モード -->
+    <section id="view-webtest" class="hidden min-h-screen bg-slate-100 text-slate-900 transition-colors">
+      <!-- Webテスト風トップバー -->
+      <div class="wt-header bg-[#1f4e79] text-white px-4 py-2.5 shadow-md sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-3">
+            <span class="font-bold text-sm md:text-base tracking-wide bg-white/15 px-3 py-1 rounded">思考力</span>
+            <span id="wt-q-counter" class="text-xs md:text-sm font-medium">問 1 / 8</span>
+          </div>
+          <div class="flex items-center gap-3 text-xs">
+            <div class="flex items-center gap-1.5">
+              <span>白黒反転</span>
+              <button onclick="toggleWtInvert()" id="wt-invert-btn" class="px-2.5 py-1 rounded font-bold bg-slate-200 text-slate-800">OFF</button>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <span>サイズ</span>
+              <button onclick="toggleWtSize()" id="wt-size-btn" class="px-2.5 py-1 rounded font-bold bg-slate-200 text-slate-800">標準</button>
+            </div>
+            <button onclick="exitWebTest()" class="px-3 py-1 rounded bg-white/20 hover:bg-white/30 font-bold">終了</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- タイマーバー -->
+      <div class="max-w-6xl mx-auto px-4 pt-3">
+        <div class="flex items-center gap-3">
+          <div class="flex items-center gap-1 text-xs md:text-sm font-bold text-red-600 shrink-0" id="wt-timer-text">
+            <i data-lucide="clock" class="w-4 h-4"></i>
+            <span>残り 01:30</span>
+          </div>
+          <div class="flex-1 h-3 bg-slate-300 rounded overflow-hidden">
+            <div id="wt-timer-bar" class="h-full bg-[#3b82f6] transition-all duration-1000 linear" style="width: 100%"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2カラム問題エリア -->
+      <div class="max-w-6xl mx-auto px-4 py-4">
+        <div id="wt-content-wrapper" class="wt-card bg-white border border-slate-300 rounded-lg shadow-sm p-4 md:p-6 grid grid-cols-1 lg:grid-cols-2 gap-6 text-[15px] leading-relaxed">
+          <!-- 左：問題文・表・グラフ -->
+          <div class="space-y-4 border-b lg:border-b-0 lg:border-r border-slate-200 pb-4 lg:pb-0 lg:pr-6">
+            <div class="text-xs font-bold text-slate-500 uppercase tracking-wider" id="wt-category-badge">論理推論</div>
+            <p class="font-bold">次の文章または資料を読んで、後の問いに答えなさい。</p>
+            <div id="wt-passage" class="whitespace-pre-line"></div>
+            <div id="wt-visual" class="pt-2"></div>
+          </div>
+
+          <!-- 右：設問・選択肢・解説 -->
+          <div class="flex flex-col justify-between space-y-5">
+            <div class="space-y-4">
+              <div id="wt-question" class="font-bold"></div>
+              <div id="wt-options" class="space-y-2.5"></div>
+            </div>
+
+            <div id="wt-feedback" class="hidden p-4 rounded-lg border text-sm space-y-2"></div>
+
+            <div class="flex justify-end gap-3 pt-2 border-t border-slate-200">
+              <button id="wt-submit-btn" onclick="submitWebTestAnswer()" class="px-6 py-2.5 rounded bg-[#1f4e79] hover:bg-[#163a5c] text-white font-bold text-sm disabled:opacity-40" disabled>解答する</button>
+              <button id="wt-next-btn" onclick="nextWebTestQuestion()" class="hidden px-6 py-2.5 rounded bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm">次の問題へ →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3. 通常クイズ画面（誤謬・バイアス） -->
+    <section id="view-quiz" class="hidden max-w-3xl mx-auto px-4 py-6 space-y-5 fade-in">
+      <div class="flex items-center justify-between">
+        <button onclick="showView('home')" class="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> ホームへ
+        </button>
+        <span id="quiz-progress" class="text-xs font-bold text-slate-400">1 / 8</span>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5 shadow-xl">
+        <span id="quiz-badge" class="inline-block px-2.5 py-1 rounded-full text-xs font-bold bg-emerald-500/15 text-emerald-400"></span>
+        <div id="quiz-scenario" class="text-base md:text-lg font-medium text-white leading-relaxed bg-slate-950/60 p-4 rounded-xl border border-slate-800"></div>
+        <div id="quiz-question" class="text-sm font-bold text-slate-300"></div>
+        <div id="quiz-options" class="space-y-2.5"></div>
+        <div id="quiz-feedback" class="hidden p-4 rounded-xl border text-sm space-y-2"></div>
+        <div class="flex justify-end">
+          <button id="quiz-next-btn" onclick="nextQuizQuestion()" class="hidden px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm">次へ進む</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. 事実 vs 意見 vs 推測ゲーム -->
+    <section id="view-fact" class="hidden max-w-2xl mx-auto px-4 py-6 space-y-5 fade-in">
+      <div class="flex items-center justify-between">
+        <button onclick="exitFactGame()" class="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> やめる
+        </button>
+        <div class="flex items-center gap-4 text-sm font-bold">
+          <span class="text-purple-400">スコア: <span id="fact-score">0</span></span>
+          <span class="text-amber-400">残り: <span id="fact-timer">60</span>秒</span>
+        </div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 text-center space-y-6 shadow-xl">
+        <div id="fact-feedback" class="h-6 text-sm font-bold"></div>
+        <div id="fact-statement" class="text-lg md:text-xl font-bold text-white min-h-[84px] flex items-center justify-center px-2"></div>
+        <div class="grid grid-cols-3 gap-3">
+          <button onclick="answerFact('fact')" class="py-4 rounded-xl bg-blue-600/20 hover:bg-blue-600/40 border border-blue-500/40 text-blue-300 font-bold text-sm md:text-base">事実</button>
+          <button onclick="answerFact('opinion')" class="py-4 rounded-xl bg-amber-600/20 hover:bg-amber-600/40 border border-amber-500/40 text-amber-300 font-bold text-sm md:text-base">意見</button>
+          <button onclick="answerFact('inference')" class="py-4 rounded-xl bg-purple-600/20 hover:bg-purple-600/40 border border-purple-500/40 text-purple-300 font-bold text-sm md:text-base">推測</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. 思考フレームワーク実践 -->
+    <section id="view-framework" class="hidden max-w-3xl mx-auto px-4 py-6 space-y-5 fade-in">
+      <div class="flex items-center justify-between">
+        <button onclick="showView('home')" class="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> ホームへ
+        </button>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6 space-y-5">
+        <h2 class="text-xl font-bold text-white">思考の3ステップ分解ワーク</h2>
+        <div>
+          <label class="block text-xs font-bold text-slate-400 mb-1">お題（検証したい主張・ニュース・提案）</label>
+          <input id="fw-topic" type="text" placeholder="例：週4日勤務を導入すると生産性が上がる" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-emerald-400 mb-1">① 隠れた前提を疑う（何が当たり前とされている？）</label>
+          <textarea id="fw-step1" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" placeholder="例：残業が増えなくても同じ成果が出せる前提になっている..."></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-amber-400 mb-1">② 反論・例外を考える（うまくいかないケースは？）</label>
+          <textarea id="fw-step2" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" placeholder="例：顧客対応やシフト制の職種では引き継ぎ負荷が増える..."></textarea>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-blue-400 mb-1">③ 根拠・必要なデータを確認する（何を測れば判断できる？）</label>
+          <textarea id="fw-step3" rows="2" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white" placeholder="例：導入前後の残業時間、顧客満足度、離職率の比較データ..."></textarea>
+        </div>
+        <button onclick="saveFramework()" class="w-full py-3 rounded-xl bg-teal-500 hover:bg-teal-400 text-slate-950 font-bold text-sm">ワークを保存して +30 XP 獲得</button>
+        <div id="fw-saved-msg" class="hidden text-center text-sm text-emerald-400 font-bold">保存しました！（+30 XP）</div>
+      </div>
+    </section>
+
+    <!-- 6. 学習記録 -->
+    <section id="view-stats" class="hidden max-w-4xl mx-auto px-4 py-6 space-y-6 fade-in">
+      <div class="flex items-center justify-between">
+        <button onclick="showView('home')" class="flex items-center gap-1.5 text-sm text-slate-400 hover:text-white">
+          <i data-lucide="chevron-left" class="w-4 h-4"></i> ホームへ
+        </button>
+        <button onclick="resetAllData()" class="text-xs text-red-400 hover:text-red-300 underline">データをリセット</button>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-xl font-bold text-white mb-4">カテゴリー別 正答率</h2>
+        <div class="h-64"><canvas id="statsChart"></canvas></div>
+      </div>
+      <div class="bg-slate-900 border border-slate-800 rounded-2xl p-6">
+        <h2 class="text-lg font-bold text-white mb-3">獲得バッジ</h2>
+        <div id="badges-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // --- データ保存管理 ---
+    const STORAGE_KEY = 'logiclens_save_v1';
+    const defaultState = {
+      xp: 0, streak: 0, totalAnswered: 0,
+      stats: {
+        webtest: { c: 0, t: 0 },
+        fallacy: { c: 0, t: 0 },
+        bias: { c: 0, t: 0 },
+        fact: { c: 0, t: 0 }
+      },
+      frameworks: 0
+    };
+    let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || structuredClone(defaultState);
+
+    function saveState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      updateHeader();
+    }
+
+    function getLevel(xp) {
+      return Math.floor(xp / 100) + 1;
+    }
+
+    function addXP(amount) {
+      state.xp += amount;
+      saveState();
+    }
+
+    function updateHeader() {
+      const lvl = getLevel(state.xp);
+      document.getElementById('header-xp').textContent = `${state.xp} XP`;
+      document.getElementById('header-lvl').textContent = `Lv.${lvl}`;
+      document.getElementById('home-streak').textContent = state.streak;
+      document.getElementById('home-total').textContent = state.totalAnswered;
+      document.getElementById('home-lvl-label').textContent = `Lv.${lvl} ${lvl < 3 ? '思考の見習い' : lvl < 6 ? '論理の探究者' : 'クリティカルマスター'}`;
+      const progress = state.xp % 100;
+      document.getElementById('home-xp-progress').textContent = `${progress} / 100 XP`;
+      document.getElementById('home-xp-bar').style.width = `${progress}%`;
+    }
+
+    function showView(name) {
+      ['home', 'webtest', 'quiz', 'fact', 'framework', 'stats'].forEach(v => {
+        document.getElementById(`view-${v}`).classList.add('hidden');
+      });
+      document.getElementById(`view-${name}`).classList.remove('hidden');
+      document.getElementById('main-header').classList.toggle('hidden', name === 'webtest');
+      if (name === 'stats') renderStats();
+      lucide.createIcons();
+    }
+
+    // --- Webテスト実践モード（全8問） ---
+    const webTestQuestions = [
+      {
+        cat: '論理推論（集合・所属）',
+        time: 90,
+        passage: `同じ高校に通うK、L、M、N、Oの5人はそれぞれ一つの部に所属している。MとOはいずれも運動部には所属していないが、残る3人は野球部かサッカー部の所属である。サッカー部には2人が所属しており、サッカー部は昨年の全国大会で優勝している。K、M、Nの3人は別々の部に所属しており、L、N、Oの3人も別々の部に所属している。`,
+        question: '野球部に所属している人はだれか。最も適当なものを一つ選びなさい。',
+        options: ['K', 'L', 'M', 'N', 'O'],
+        answer: 3,
+        explanation: 'MとOは運動部ではないため、野球部とサッカー部の3人はK・L・Nです。サッカー部が2人なので、野球部は1人です。「K、M、Nが別々」かつ「L、N、Oが別々」なので、NはKともLとも別の部（＝1人しかいない野球部）になります。'
+      },
+      {
+        cat: '論理推論（条件整理）',
+        time: 90,
+        passage: `A、B、C、D、Eの5人が会議室で横一列の席（左から1番〜5番）に座っている。
+・Aは両端のどちらかに座っている。
+・CはBのすぐ右隣に座っている。
+・Dは3番の席に座っている。
+・EはAの隣に座っていない。`,
+        question: '確実に正しいといえるものはどれか。',
+        options: ['Aは1番の席である', 'Bは4番の席である', 'Cは2番の席である', 'Eは5番の席である', 'BとCはどちらもDより右に座っている'],
+        answer: 0,
+        explanation: 'D=3番。BとCは連続する2席（BC）で1-2か4-5。もしBC=1-2ならA=5、E=4となりEがAの隣になってしまうため矛盾。よってBC=4-5。EはAの隣でないのでA=1、E=2となります。'
+      },
+      {
+        cat: '資料読解・論拠特定（グラフ）',
+        time: 120,
+        passage: `あるオンラインサービスが施策A（UI刷新）と施策B（メール配信強化）を実施した前後の月間コンバージョン数（成約数）の推移を下図に示す。担当者Xは「施策Aの効果が非常に高かった」と主張している。`,
+        visualType: 'chart',
+        question: '担当者Xの主張を検証するために、最も優先して確認すべき論拠（追加データ）はどれか。',
+        options: [
+          '施策Aを実施した月にWebサイトへの訪問者数（流入数）が急増していなかったか',
+          '施策Aのデザインを担当したデザイナーの過去の実績',
+          '競合他社のSNSフォロワー数の推移',
+          '社内メンバーの施策Aに対する満足度アンケート',
+          '昨年のオフィス移転にかかった費用'
+        ],
+        answer: 0,
+        explanation: '成約数が増えても、広告出稿や季節要因で「流入数」自体が増えただけなら施策Aの効果とは言えません。成約率（CVR）や流入数の変化を確認する必要があります。'
+      },
+      {
+        cat: '資料読解（シンプソンのパラドックス）',
+        time: 120,
+        passage: `新卒採用の書類通過率を「理系」「文系」に分けて集計したところ、下表の結果になった。全体の通過率だけを見ると「男性の方が高い（52% vs 48%）」と主張できるか検討せよ。`,
+        visualType: 'table_simpson',
+        question: 'この表から読み取れる最も妥当な結論はどれか。',
+        options: [
+          'すべての区分で男性の通過率が高い',
+          '理系・文系それぞれで見ると女性の通過率の方が高いが、応募比率の違いで全体が逆転している',
+          '文系の方が理系より全体的に通過率が高い',
+          '女性の応募総数の方が男性より多い',
+          'データ不足で何も比較できない'
+        ],
+        answer: 1,
+        explanation: '理系（通過率低）に女性の応募が多く、文系（通過率高）に男性の応募が多いため、全体平均では逆転現象（シンプソンのパラドックス）が起きています。'
+      },
+      {
+        cat: '論拠特定（相関と因果）',
+        time: 90,
+        passage: `ある小売チェーンのデータでは、「店舗のBGMの音量が大きい店舗ほど、1日あたりの売上が高い」という強い正の相関が確認された。営業部長は「全店舗のBGM音量を上げれば売上が伸びる」と提案している。`,
+        question: '営業部長の提案に対して、最も的確な反論・確認事項はどれか。',
+        options: [
+          'BGMの著作権料が高くなる可能性がある',
+          '「客が多く賑やかな店ほど、聞こえるようにBGMを大きくしている」という逆の因果の可能性',
+          '他社がBGMを流しているかどうか',
+          '店員が音楽を好きかどうか',
+          '店舗の床面積がすべて同じかどうか'
+        ],
+        answer: 1,
+        explanation: '相関関係は因果関係を意味しません。「賑わっている（売上が高い）から音量を上げている」という逆因果や、立地・客層などの交絡因子を疑う必要があります。'
+      },
+      {
+        cat: '論理推論（必要条件・十分条件）',
+        time: 90,
+        passage: `ある企業の昇進ルールについて、次の発言が正しいとする。
+「管理職に昇進した社員は、全員が研修Pを修了している。」`,
+        question: 'この発言から確実にいえることはどれか。',
+        options: [
+          '研修Pを修了していれば、必ず管理職に昇進する',
+          '研修Pを修了していない社員は、管理職に昇進していない',
+          '管理職でない社員は、研修Pを修了していない',
+          '管理職の半数は研修P以外に資格を持っている',
+          '研修Pは管理職になってから受講する'
+        ],
+        answer: 1,
+        explanation: '「管理職 → 研修P修了」の対偶である「研修P未修了 → 管理職ではない」が必ず真になります。'
+      },
+      {
+        cat: '資料読解（比較表）',
+        time: 120,
+        passage: `新しいSaaSツールの導入にあたり、プランXとプランYを比較している。自社は月間利用者数120名、サポートを重視している。`,
+        visualType: 'table_saas',
+        question: '自社条件で1年間契約した際、判断に必要な追加情報として最も重要なものはどれか。',
+        options: [
+          'プランXで100名を超えた分の超過料金や追加ライセンス費用',
+          'プランYの創業者プロフィール',
+          '両社のロゴデザインの違い',
+          '他業種での平均導入期間',
+          'オフィスのある都道府県'
+        ],
+        answer: 0,
+        explanation: 'プランXは上限100名のため、120名で使う場合の追加コストや上位プラン強制の有無が総額を左右します。'
+      },
+      {
+        cat: '論理推論（生存者バイアス）',
+        time: 90,
+        passage: `あるビジネス書が「成功した起業家50人にインタビューした結果、全員が早起きをしていた。よって成功したいなら早起きすべきだ」と結論づけている。`,
+        question: 'この論法に欠けている最も決定的な視点はどれか。',
+        options: [
+          'インタビューの謝礼金額',
+          '「早起きをしていたが成功しなかった人」の割合（比較対象群）',
+          '成功した起業家の血液型',
+          '出版社の知名度',
+          '早起きの具体的な時刻'
+        ],
+        answer: 1,
+        explanation: '成功者だけを集めて共通点を探すと、失敗者にも同じ特徴があることを見落とす「生存者バイアス」に陥ります。'
+      }
+    ];
+
+    let wtIndex = 0, wtSelected = null, wtTimer = null, wtTimeLeft = 0, wtTotalTime = 90, wtChartInstance = null;
+
+    function startWebTest() {
+      wtIndex = 0;
+      showView('webtest');
+      renderWebTestQuestion();
+    }
+
+    function exitWebTest() {
+      clearInterval(wtTimer);
+      showView('home');
+    }
+
+    function toggleWtInvert() {
+      const sec = document.getElementById('view-webtest');
+      const btn = document.getElementById('wt-invert-btn');
+      const on = sec.classList.toggle('webtest-inverted');
+      btn.textContent = on ? 'ON' : 'OFF';
+    }
+
+    function toggleWtSize() {
+      const wrap = document.getElementById('wt-content-wrapper');
+      const btn = document.getElementById('wt-size-btn');
+      const isLarge = wrap.classList.toggle('text-lg');
+      btn.textContent = isLarge ? '大' : '標準';
+    }
+
+    function renderWebTestQuestion() {
+      clearInterval(wtTimer);
+      wtSelected = null;
+      const q = webTestQuestions[wtIndex];
+      wtTotalTime = q.time;
+      wtTimeLeft = q.time;
+
+      document.getElementById('wt-q-counter').textContent = `問 ${wtIndex + 1} / ${webTestQuestions.length}`;
+      document.getElementById('wt-category-badge').textContent = q.cat;
+      document.getElementById('wt-passage').textContent = q.passage;
+      document.getElementById('wt-question').textContent = q.question;
+
+      const vis = document.getElementById('wt-visual');
+      vis.innerHTML = '';
+      if (wtChartInstance) { wtChartInstance.destroy(); wtChartInstance = null; }
+
+      if (q.visualType === 'chart') {
+        vis.innerHTML = '<div class="h-48"><canvas id="wtCanvas"></canvas></div>';
+        setTimeout(() => {
+          wtChartInstance = new Chart(document.getElementById('wtCanvas'), {
+            type: 'bar',
+            data: {
+              labels: ['1月', '2月', '3月(A実施)', '4月(B実施)'],
+              datasets: [{ label: '成約数', data: [120, 125, 210, 220], backgroundColor: ['#94a3b8', '#94a3b8', '#2563eb', '#0d9488'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false }
+          });
+        }, 50);
+      } else if (q.visualType === 'table_simpson') {
+        vis.innerHTML = `
+          <table class="w-full text-xs border-collapse border border-slate-400">
+            <tr class="bg-slate-200"><th class="border border-slate-400 p-1.5">区分</th><th class="border border-slate-400 p-1.5">男性(通過/応募)</th><th class="border border-slate-400 p-1.5">女性(通過/応募)</th></tr>
+            <tr><td class="border border-slate-400 p-1.5 font-bold">理系(難)</td><td class="border border-slate-400 p-1.5">20 / 50 (40%)</td><td class="border border-slate-400 p-1.5">45 / 100 (45%)</td></tr>
+            <tr><td class="border border-slate-400 p-1.5 font-bold">文系(易)</td><td class="border border-slate-400 p-1.5">58 / 100 (58%)</td><td class="border border-slate-400 p-1.5">24 / 40 (60%)</td></tr>
+            <tr class="font-bold"><td class="border border-slate-400 p-1.5">全体</td><td class="border border-slate-400 p-1.5">78 / 150 (52%)</td><td class="border border-slate-400 p-1.5">69 / 140 (49%)</td></tr>
+          </table>`;
+      } else if (q.visualType === 'table_saas') {
+        vis.innerHTML = `
+          <table class="w-full text-xs border-collapse border border-slate-400">
+            <tr class="bg-slate-200"><th class="border border-slate-400 p-1.5">項目</th><th class="border border-slate-400 p-1.5">プランX</th><th class="border border-slate-400 p-1.5">プランY</th></tr>
+            <tr><td class="border border-slate-400 p-1.5">月額料金</td><td class="border border-slate-400 p-1.5">10万円</td><td class="border border-slate-400 p-1.5">15万円</td></tr>
+            <tr><td class="border border-slate-400 p-1.5">上限人数</td><td class="border border-slate-400 p-1.5">100名まで</td><td class="border border-slate-400 p-1.5">無制限</td></tr>
+            <tr><td class="border border-slate-400 p-1.5">サポート</td><td class="border border-slate-400 p-1.5">メールのみ</td><td class="border border-slate-400 p-1.5">専任担当</td></tr>
+          </table>`;
+      }
+
+      const opts = document.getElementById('wt-options');
+      const labels = ['A', 'B', 'C', 'D', 'E'];
+      opts.innerHTML = q.options.map((opt, idx) => `
+        <label class="wt-option flex items-start gap-2.5 p-2.5 rounded border border-slate-300 cursor-pointer hover:bg-blue-50 transition">
+          <input type="radio" name="wt-opt" value="${idx}" class="mt-1" onchange="selectWtOption(${idx})">
+          <span><strong>(${labels[idx]})</strong> ${opt}</span>
+        </label>
+      `).join('');
+
+      document.getElementById('wt-feedback').classList.add('hidden');
+      document.getElementById('wt-submit-btn').classList.remove('hidden');
+      document.getElementById('wt-submit-btn').disabled = true;
+      document.getElementById('wt-next-btn').classList.add('hidden');
+
+      updateWtTimerUI();
+      wtTimer = setInterval(() => {
+        wtTimeLeft--;
+        updateWtTimerUI();
+        if (wtTimeLeft <= 0) {
+          clearInterval(wtTimer);
+          submitWebTestAnswer(true);
+        }
+      }, 1000);
+      lucide.createIcons();
+    }
+
+    function updateWtTimerUI() {
+      const m = String(Math.floor(Math.max(0, wtTimeLeft) / 60)).padStart(2, '0');
+      const s = String(Math.max(0, wtTimeLeft) % 60).padStart(2, '0');
+      document.getElementById('wt-timer-text').querySelector('span').textContent = `残り ${m}:${s}`;
+      const pct = Math.max(0, (wtTimeLeft / wtTotalTime) * 100);
+      const bar = document.getElementById('wt-timer-bar');
+      bar.style.width = `${pct}%`;
+      bar.className = `h-full transition-all duration-1000 linear ${pct < 25 ? 'bg-red-500' : 'bg-[#3b82f6]'}`;
+    }
+
+    function selectWtOption(idx) {
+      wtSelected = idx;
+      document.getElementById('wt-submit-btn').disabled = false;
+    }
+
+    function submitWebTestAnswer(timeout = false) {
+      clearInterval(wtTimer);
+      const q = webTestQuestions[wtIndex];
+      const isCorrect = !timeout && wtSelected === q.answer;
+      state.totalAnswered++;
+      state.stats.webtest.t++;
+      if (isCorrect) {
+        state.stats.webtest.c++;
+        state.streak++;
+        addXP(25);
+      } else {
+        state.streak = 0;
+        saveState();
+      }
+
+      const labels = ['A', 'B', 'C', 'D', 'E'];
+      const fb = document.getElementById('wt-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `p-4 rounded-lg border text-sm space-y-1.5 ${isCorrect ? 'bg-emerald-50 border-emerald-400 text-emerald-900' : 'bg-red-50 border-red-400 text-red-900'}`;
+      fb.innerHTML = `<div class="font-bold">${timeout ? '時間切れ！' : isCorrect ? '正解！（+25 XP）' : '不正解'} — 正解は (${labels[q.answer]})</div><div>${q.explanation}</div>`;
+
+      document.getElementById('wt-submit-btn').classList.add('hidden');
+      const nextBtn = document.getElementById('wt-next-btn');
+      nextBtn.textContent = wtIndex + 1 < webTestQuestions.length ? '次の問題へ →' : '結果を見てホームへ';
+      nextBtn.classList.remove('hidden');
+    }
+
+    function nextWebTestQuestion() {
+      if (wtIndex + 1 < webTestQuestions.length) {
+        wtIndex++;
+        renderWebTestQuestion();
+      } else {
+        exitWebTest();
+      }
+    }
+
+    // --- 誤謬・バイアスクイズ ---
+    const quizData = {
+      fallacy: [
+        { s: '「Aさんの提案は反対だ。だってAさんは去年もプロジェクトで失敗したじゃないか。」', q: 'この発言の問題点（誤謬）は？', opts: ['人身攻撃（アド・ホミネム）', '藁人形論法', '滑り坂論法'], a: 0, exp: '提案の内容ではなく発言者本人の過去や人格を攻撃して論点をすり替えています。' },
+        { s: '「残業を減らすべきと言うが、それじゃあ会社を潰せと言っているのか！」', q: 'この発言の誤謬は？', opts: ['権威への訴え', 'ストローマン（藁人形論法）', '早まった一般化'], a: 1, exp: '相手の主張を極端に歪めて反論しやすくする誤謬です。' },
+        { s: '「今ここで例外を1つ認めたら、次はルールが全部崩壊し、会社は滅びる。」', q: 'この発言の誤謬は？', opts: ['滑り坂論法', '循環論法', '偽の二分法'], a: 0, exp: '根拠なく最悪の連鎖結果を飛躍して導く誤謬です。' },
+        { s: '「この商品はプロが推薦しているから絶対に良い商品だ。」', q: 'この発言の誤謬は？', opts: ['偽の二分法', '権威への訴え', '後件肯定'], a: 1, exp: '内容の検証をせず権威や肩書きだけを根拠にする誤謬です。' },
+        { s: '「私に賛成しないなら、あなたは我が社の敵だ。」', q: 'この発言の誤謬は？', opts: ['偽の二分法（白黒思考）', '人身攻撃', '相関と因果の混同'], a: 0, exp: '本来ほかにも選択肢があるのに、極端な2択だけを迫る誤謬です。' },
+        { s: '「昨日、駅前で観光客を2人見かけた。だから今年は外国人観光客が急増している。」', q: 'この発言の誤謬は？', opts: ['早まった一般化', '循環論法', '藁人形論法'], a: 0, exp: 'ごく少数のサンプルから全体を結論づける誤謬です。' },
+        { s: '「彼は信頼できる。なぜなら嘘をつかないからだ。」', q: 'この発言の誤謬は？', opts: ['循環論法（論点先取）', '滑り坂論法', '権威への訴え'], a: 0, exp: '証明したい結論をそのまま理由として言い換えているだけの誤謬です。' },
+        { s: '「アイスの売上が増えると水難事故も増える。だからアイスを規制すべきだ。」', q: 'この発言の誤謬は？', opts: ['相関と因果の混同', '人身攻撃', '偽の二分法'], a: 0, exp: '「夏（気温）」という共通の原因を見落とし、相関を因果と誤認しています。' }
+      ],
+      bias: [
+        { s: 'すでに300万円投資した赤字事業を、「もったいないから」という理由だけで継続してしまう。', q: 'この心理現象は？', opts: ['サンクコスト（埋没費用）効果', 'ハロー効果', 'アンカリング効果'], a: 0, exp: '回収できない過去の投資にとらわれ、合理的な撤退判断ができなくなるバイアスです。' },
+        { s: '自分の仮説を支持する記事ばかりを集め、反証データは無視してしまう。', q: 'このバイアスは？', opts: ['正常性バイアス', '確証バイアス', '後知恵バイアス'], a: 1, exp: '自分の信念に合う情報だけを優先して探す・信じる傾向です。' },
+        { s: '「有名大学出身だから、仕事もきっと完璧にできるだろう」と思い込む。', q: 'このバイアスは？', opts: ['ハロー効果', 'バンドワゴン効果', '利用可能性ヒューリスティック'], a: 0, exp: 'ある1つの目立つ良い特徴に引っ張られて全体評価を上げてしまう現象です。' },
+        { s: '最初に「定価5万円」と提示されたため、3万円をすごく安いと感じて買ってしまう。', q: 'このバイアスは？', opts: ['アンカリング効果', '確証バイアス', 'サンクコスト効果'], a: 0, exp: '最初に提示された数値が基準（アンカー）になり判断を歪めます。' },
+        { s: '結果が起きた後に「最初からこうなると思っていた」と感じる。', q: 'このバイアスは？', opts: ['後知恵バイアス', '生存者バイアス', '正常性バイアス'], a: 0, exp: '結果を知った後で、最初から予測可能だったと錯覚する傾向です。' },
+        { s: '「みんな選んでいるから」という理由で、自分で調べずに同じサービスを選ぶ。', q: 'このバイアスは？', opts: ['バンドワゴン効果', 'ハロー効果', 'アンカリング効果'], a: 0, exp: '多数派の選択を正しいと思い込み、同調する心理です。' }
+      ]
+    };
+
+    let currentQuizType = 'fallacy', currentQuizIdx = 0;
+
+    function startQuiz(type) {
+      currentQuizType = type;
+      currentQuizIdx = 0;
+      showView('quiz');
+      renderQuiz();
+    }
+
+    function renderQuiz() {
+      const list = quizData[currentQuizType];
+      const item = list[currentQuizIdx];
+      document.getElementById('quiz-progress').textContent = `${currentQuizIdx + 1} / ${list.length}`;
+      document.getElementById('quiz-badge').textContent = currentQuizType === 'fallacy' ? '論理の落とし穴' : '認知バイアス';
+      document.getElementById('quiz-scenario').textContent = item.s;
+      document.getElementById('quiz-question').textContent = item.q;
+      document.getElementById('quiz-feedback').classList.add('hidden');
+      document.getElementById('quiz-next-btn').classList.add('hidden');
+      document.getElementById('quiz-options').innerHTML = item.opts.map((o, i) => `
+        <button onclick="answerQuiz(${i})" class="w-full text-left p-3.5 rounded-xl bg-slate-950 hover:bg-slate-800 border border-slate-700 text-sm text-white transition">${o}</button>
+      `).join('');
+    }
+
+    function answerQuiz(i) {
+      const item = quizData[currentQuizType][currentQuizIdx];
+      const ok = i === item.a;
+      state.totalAnswered++;
+      state.stats[currentQuizType].t++;
+      if (ok) { state.stats[currentQuizType].c++; state.streak++; addXP(15); } else { state.streak = 0; saveState(); }
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden');
+      fb.className = `p-4 rounded-xl border text-sm space-y-1 ${ok ? 'bg-emerald-950/60 border-emerald-500/50 text-emerald-200' : 'bg-red-950/60 border-red-500/50 text-red-200'}`;
+      fb.innerHTML = `<div class="font-bold">${ok ? '正解！（+15 XP）' : '不正解'} — ${item.opts[item.a]}</div><div>${item.exp}</div>`;
+      document.getElementById('quiz-options').querySelectorAll('button').forEach(b => b.disabled = true);
+      document.getElementById('quiz-next-btn').classList.remove('hidden');
+    }
+
+    function nextQuizQuestion() {
+      const list = quizData[currentQuizType];
+      if (currentQuizIdx + 1 < list.length) { currentQuizIdx++; renderQuiz(); } else { showView('home'); }
+    }
+
+    // --- 事実 vs 意見 vs 推測 ---
+    const factItems = [
+      { t: '東京タワーの高さは333メートルである。', k: 'fact' },
+      { t: 'この映画は今年一番面白いと思う。', k: 'opinion' },
+      { t: '空が暗くなってきたから、もうすぐ雨が降るだろう。', k: 'inference' },
+      { t: '昨年の日本の出生数は前年より減少した。', k: 'fact' },
+      { t: 'リモートワークの方が全員にとって幸せだ。', k: 'opinion' },
+      { t: '彼が会議に遅れたのは、電車が遅延したからに違いない。', k: 'inference' },
+      { t: '水は1気圧のもとで100℃で沸騰する。', k: 'fact' },
+      { t: 'このデザインはもっと明るくした方が魅力的だ。', k: 'opinion' },
+      { t: '売上が落ちたのは、競合が値下げしたせいだろう。', k: 'inference' }
+    ];
+    let factIdx = 0, factScore = 0, factTime = 60, factTimer = null;
+
+    function startFactGame() {
+      factIdx = 0; factScore = 0; factTime = 60;
+      showView('fact');
+      document.getElementById('fact-score').textContent = '0';
+      document.getElementById('fact-timer').textContent = '60';
+      document.getElementById('fact-feedback').textContent = '';
+      renderFact();
+      clearInterval(factTimer);
+      factTimer = setInterval(() => {
+        factTime--;
+        document.getElementById('fact-timer').textContent = factTime;
+        if (factTime <= 0) exitFactGame();
+      }, 1000);
+    }
+
+    function exitFactGame() { clearInterval(factTimer); showView('home'); }
+
+    function renderFact() {
+      document.getElementById('fact-statement').textContent = factItems[factIdx % factItems.length].t;
+    }
+
+    function answerFact(choice) {
+      const ok = choice === factItems[factIdx % factItems.length].k;
+      state.totalAnswered++;
+      state.stats.fact.t++;
+      if (ok) { factScore++; state.stats.fact.c++; addXP(10); document.getElementById('fact-feedback').innerHTML = '<span class="text-emerald-400">正解！ +10 XP</span>'; }
+      else { document.getElementById('fact-feedback').innerHTML = '<span class="text-red-400">不正解</span>'; saveState(); }
+      document.getElementById('fact-score').textContent = factScore;
+      factIdx++;
+      renderFact();
+    }
+
+    // --- フレームワーク保存 ---
+    function saveFramework() {
+      if (!document.getElementById('fw-topic').value.trim()) return;
+      state.frameworks++;
+      addXP(30);
+      document.getElementById('fw-saved-msg').classList.remove('hidden');
+      setTimeout(() => document.getElementById('fw-saved-msg').classList.add('hidden'), 2500);
+    }
+
+    // --- 学習記録 ---
+    let statsChart = null;
+    function renderStats() {
+      const pct = k => state.stats[k].t ? Math.round((state.stats[k].c / state.stats[k].t) * 100) : 0;
+      if (statsChart) statsChart.destroy();
+      statsChart = new Chart(document.getElementById('statsChart'), {
+        type: 'bar',
+        data: {
+          labels: ['Webテスト', '論理の落とし穴', '認知バイアス', '事実/意見/推測'],
+          datasets: [{ label: '正答率 (%)', data: [pct('webtest'), pct('fallacy'), pct('bias'), pct('fact')], backgroundColor: ['#3b82f6', '#10b981', '#f59e0b', '#a855f7'] }]
+        },
+        options: { responsive: true, maintainAspectRatio: false, scales: { y: { beginAtZero: true, max: 100 } } }
+      });
+
+      const badges = [
+        { name: '初の一歩', desc: '1問以上解答', ok: state.totalAnswered >= 1 },
+        { name: '連続正解', desc: '3問連続正解', ok: state.streak >= 3 },
+        { name: 'Webテスト挑戦者', desc: 'Webテストを1問解答', ok: state.stats.webtest.t >= 1 },
+        { name: '思考の分解者', desc: 'フレームワークを保存', ok: state.frameworks >= 1 },
+        { name: '経験値マスター', desc: '100 XP以上獲得', ok: state.xp >= 100 },
+        { name: '継続の達人', desc: '20問以上解答', ok: state.totalAnswered >= 20 }
+      ];
+      document.getElementById('badges-grid').innerHTML = badges.map(b => `
+        <div class="p-3 rounded-xl border ${b.ok ? 'bg-emerald-950/40 border-emerald-500/40 text-white' : 'bg-slate-950 border-slate-800 text-slate-500'}">
+          <div class="font-bold text-sm">${b.ok ? '🏅 ' : '🔒 '}${b.name}</div>
+          <div class="text-xs mt-0.5">${b.desc}</div>
+        </div>
+      `).join('');
+    }
+
+    function resetAllData() {
+      if (!confirm('学習データをすべてリセットしますか？')) return;
+      state = structuredClone(defaultState);
+      saveState();
+      renderStats();
+    }
+
+    updateHeader();
+    lucide.createIcons();
+  </script>
+</body>
+</html>
